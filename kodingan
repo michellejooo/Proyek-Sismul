@@ -1,0 +1,380 @@
+import tkinter as tk
+from tkinter import ttk, messagebox
+from datetime import datetime
+
+# ==========================
+# DATA MASTER & STATE
+# ==========================
+users = {"admin": "123"}  # Data user sederhana
+current_user = None
+keranjang = []  # List untuk menampung barang yang sedang dibeli
+
+# Data Barang (5 Kategori, masing-masing 5 barang = 25 Barang)
+barang_master = {
+    "Peralatan Kamar Mandi": [
+        {"Kode": "KM01", "Nama": "Sabun Cair", "Harga": 15000, "Stok": 50, "Size": "Medium"},
+        {"Kode": "KM02", "Nama": "Sikat Gigi", "Harga": 8000, "Stok": 30, "Size": "Small"},
+        {"Kode": "KM03", "Nama": "Pasta Gigi", "Harga": 12000, "Stok": 25, "Size": "Medium"},
+        {"Kode": "KM04", "Nama": "Handuk Dewasa", "Harga": 55000, "Stok": 15, "Size": "Jumbo"},
+        {"Kode": "KM05", "Nama": "Shampoo", "Harga": 25000, "Stok": 20, "Size": "Medium"},
+    ],
+    "Perabotan": [
+        {"Kode": "PB01", "Nama": "Piring Keramik", "Harga": 25000, "Stok": 40, "Size": "Medium"},
+        {"Kode": "PB02", "Nama": "Gelas Kaca", "Harga": 15000, "Stok": 50, "Size": "Small"},
+        {"Kode": "PB03", "Nama": "Wajan Anti Lengket", "Harga": 120000, "Stok": 10, "Size": "Jumbo"},
+        {"Kode": "PB04", "Nama": "Sapu Lantai", "Harga": 20000, "Stok": 20, "Size": "Jumbo"},
+        {"Kode": "PB05", "Nama": "Rak Sepatu", "Harga": 85000, "Stok": 5, "Size": "Jumbo"},
+    ],
+    "Alat Tulis": [
+        {"Kode": "AT01", "Nama": "Buku Tulis", "Harga": 5000, "Stok": 100, "Size": "Medium"},
+        {"Kode": "AT02", "Nama": "Pensil 2B", "Harga": 3000, "Stok": 200, "Size": "Small"},
+        {"Kode": "AT03", "Nama": "Pulpen Hitam", "Harga": 4000, "Stok": 150, "Size": "Small"},
+        {"Kode": "AT04", "Nama": "Penghapus", "Harga": 2000, "Stok": 80, "Size": "Small"},
+        {"Kode": "AT05", "Size": "Medium", "Nama": "Kotak Pensil", "Harga": 15000, "Stok": 30},
+    ],
+    "Kantor": [
+        {"Kode": "KT01", "Nama": "Kertas A4", "Harga": 55000, "Stok": 40, "Size": "Medium"},
+        {"Kode": "KT02", "Nama": "Binder Clip", "Harga": 10000, "Stok": 60, "Size": "Small"},
+        {"Kode": "KT03", "Nama": "Stapler", "Harga": 25000, "Stok": 20, "Size": "Small"},
+        {"Kode": "KT04", "Nama": "Papan Tulis", "Harga": 150000, "Stok": 5, "Size": "Jumbo"},
+        {"Kode": "KT05", "Nama": "Tinta Printer", "Harga": 95000, "Stok": 15, "Size": "Small"},
+    ],
+    "Lain-lain": [
+        {"Kode": "LL01", "Nama": "Payung", "Harga": 45000, "Stok": 15, "Size": "Jumbo"},
+        {"Kode": "LL02", "Nama": "Baterai AA", "Harga": 12000, "Stok": 100, "Size": "Small"},
+        {"Kode": "LL03", "Nama": "Masker", "Harga": 2000, "Stok": 500, "Size": "Small"},
+        {"Kode": "LL04", "Nama": "Tote Bag", "Harga": 10000, "Stok": 50, "Size": "Medium"},
+        {"Kode": "LL05", "Nama": "Senter", "Harga": 35000, "Stok": 12, "Size": "Medium"},
+    ]
+}
+
+# ==========================
+# KONFIGURASI DASAR
+# ==========================
+root = tk.Tk()
+root.title("SIMA - Sistem Informasi Manajemen Barang")
+root.geometry("1100x800")
+root.configure(bg="#F0F8FF")
+
+style = ttk.Style()
+style.theme_use("clam")
+style.configure("Header.TLabel", font=("Arial", 24, "bold"), foreground="#1E90FF", background="#F0F8FF")
+style.configure("TButton", font=("Arial", 10, "bold"))
+style.configure("Action.TButton", background="#90EE90")
+style.configure("Exit.TButton", background="salmon", foreground="white")
+
+def clear_screen():
+    for widget in root.winfo_children():
+        widget.destroy()
+
+# ==========================
+# FUNGSI LOGIN & REGISTER
+# ==========================
+def show_home():
+    global current_user, keranjang
+    current_user = None
+    keranjang = []
+    clear_screen()
+    
+    ttk.Label(root, text="SIMA", style="Header.TLabel").pack(pady=(100, 10))
+    ttk.Label(root, text="Sistem Informasi Manajemen Barang", font=("Arial", 12), background="#F0F8FF").pack(pady=5)
+    
+    btn_frame = tk.Frame(root, bg="#F0F8FF")
+    btn_frame.pack(pady=30)
+    
+    ttk.Button(btn_frame, text="Login", width=25, command=show_login).pack(pady=10)
+    ttk.Button(btn_frame, text="Register", width=25, command=show_register).pack(pady=10)
+    ttk.Button(btn_frame, text="Keluar", width=25, style="Exit.TButton", command=root.quit).pack(pady=10)
+
+def show_register():
+    clear_screen()
+    ttk.Label(root, text="Register Akun Baru", style="Header.TLabel").pack(pady=40)
+    
+    f = tk.Frame(root, bg="#F0F8FF")
+    f.pack()
+    
+    ttk.Label(f, text="Username:").grid(row=0, column=0, sticky="w", pady=5)
+    u_ent = ttk.Entry(f, width=30)
+    u_ent.grid(row=0, column=1, pady=5)
+    
+    ttk.Label(f, text="Password:").grid(row=1, column=0, sticky="w", pady=5)
+    p_ent = ttk.Entry(f, width=30, show="*")
+    p_ent.grid(row=1, column=1, pady=5)
+
+    def do_reg():
+        if u_ent.get() and p_ent.get():
+            users[u_ent.get()] = p_ent.get()
+            messagebox.showinfo("Sukses", "Registrasi Berhasil!")
+            show_home()
+        else:
+            messagebox.showerror("Gagal", "Isi semua kolom!")
+
+    ttk.Button(root, text="Daftar Sekarang", command=do_reg).pack(pady=20)
+    ttk.Button(root, text="Kembali", command=show_home).pack()
+
+def show_login():
+    clear_screen()
+    ttk.Label(root, text="Login SIMA", style="Header.TLabel").pack(pady=40)
+    
+    f = tk.Frame(root, bg="#F0F8FF")
+    f.pack()
+    
+    ttk.Label(f, text="Username:").grid(row=0, column=0, sticky="w")
+    u_ent = ttk.Entry(f, width=30)
+    u_ent.grid(row=0, column=1, pady=5)
+    
+    ttk.Label(f, text="Password:").grid(row=1, column=0, sticky="w")
+    p_ent = ttk.Entry(f, width=30, show="*")
+    p_ent.grid(row=1, column=1, pady=5)
+
+    def do_login():
+        global current_user
+        user = u_ent.get()
+        pw = p_ent.get()
+        if user in users and users[user] == pw:
+            current_user = user
+            show_menu()
+        else:
+            messagebox.showerror("Error", "Username atau Password salah!")
+
+    ttk.Button(root, text="Masuk", command=do_login).pack(pady=20)
+    ttk.Button(root, text="Kembali", command=show_home).pack()
+
+# ==========================
+# MENU UTAMA
+# ==========================
+def show_menu():
+    clear_screen()
+    ttk.Label(root, text=f"Selamat Datang, {current_user}", style="Header.TLabel").pack(pady=40)
+    
+    btn_f = tk.Frame(root, bg="#F0F8FF")
+    btn_f.pack()
+    
+    ttk.Button(btn_f, text="1. Pilih & Beli Barang", width=35, command=show_beli).pack(pady=10)
+    ttk.Button(btn_f, text="2. Kelola Keranjang (Edit Pembelian)", width=35, command=show_keranjang).pack(pady=10)
+    ttk.Button(btn_f, text="3. Selesaikan Pembayaran (Struk)", width=35, command=show_final_struk).pack(pady=10)
+    
+    ttk.Button(root, text="Logout", style="Exit.TButton", command=show_home).pack(pady=50)
+
+# ==========================
+# FITUR: PILIH BARANG
+# ==========================
+def show_beli():
+    clear_screen()
+    ttk.Label(root, text="Katalog Barang", style="Header.TLabel").pack(pady=10)
+
+    # Frame Scrollable untuk Katalog
+    container = tk.Frame(root)
+    container.pack(fill="both", expand=True, padx=20)
+    
+    canvas = tk.Canvas(container, bg="white")
+    scrollbar = ttk.Scrollbar(container, orient="vertical", command=canvas.yview)
+    scrollable_frame = tk.Frame(canvas, bg="white")
+
+    scrollable_frame.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+    canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
+    canvas.configure(yscrollcommand=scrollbar.set)
+
+    # Menampilkan 5 Kategori
+    for kat, list_barang in barang_master.items():
+        lbl_kat = tk.Label(scrollable_frame, text=f"■ {kat}", font=("Arial", 14, "bold"), bg="white", fg="#4682B4")
+        lbl_kat.pack(anchor="w", pady=(15, 5), padx=10)
+        
+        cols = ("Kode", "Nama", "Size", "Harga", "Stok")
+        tree = ttk.Treeview(scrollable_frame, columns=cols, show="headings", height=5)
+        for c in cols:
+            tree.heading(c, text=c)
+            tree.column(c, width=150, anchor="center")
+        
+        for b in list_barang:
+            tree.insert("", "end", values=(b["Kode"], b["Nama"], b["Size"], f"Rp {b['Harga']:,}", b["Stok"]))
+        tree.pack(fill="x", padx=20)
+
+    canvas.pack(side="left", fill="both", expand=True)
+    scrollbar.pack(side="right", fill="y")
+
+    # Form Input Beli
+    input_f = tk.LabelFrame(root, text=" Tambahkan ke Keranjang ", bg="#F0F8FF", padx=10, pady=10)
+    input_f.pack(fill="x", padx=20, pady=10)
+
+    ttk.Label(input_f, text="Kode Barang:").grid(row=0, column=0, padx=5)
+    kd_ent = ttk.Entry(input_f, width=15)
+    kd_ent.grid(row=0, column=1, padx=5)
+
+    ttk.Label(input_f, text="Jumlah (Qty):").grid(row=0, column=2, padx=5)
+    qty_ent = ttk.Entry(input_f, width=10)
+    qty_ent.grid(row=0, column=3, padx=5)
+
+    def add_to_cart():
+        kode = kd_ent.get().upper()
+        try:
+            qty = int(qty_ent.get())
+            if qty <= 0: raise ValueError
+            
+            # Cari barang di master
+            target = None
+            for kat in barang_master.values():
+                for b in kat:
+                    if b["Kode"] == kode:
+                        target = b
+                        break
+            
+            if target:
+                if target["Stok"] >= qty:
+                    # Kurangi stok gudang
+                    target["Stok"] -= qty
+                    # Cek jika barang sudah ada di keranjang, tinggal tambah qty
+                    sudah_ada = False
+                    for k in keranjang:
+                        if k["Kode"] == kode:
+                            k["Qty"] += qty
+                            k["Total"] = k["Qty"] * k["Harga"]
+                            sudah_ada = True
+                            break
+                    
+                    if not sudah_ada:
+                        keranjang.append({
+                            "Kode": target["Kode"],
+                            "Nama": target["Nama"],
+                            "Harga": target["Harga"],
+                            "Qty": qty,
+                            "Total": target["Harga"] * qty,
+                            "Size": target["Size"]
+                        })
+                    
+                    messagebox.showinfo("Berhasil", f"{target['Nama']} dimasukkan ke keranjang.")
+                    show_beli()
+                else:
+                    messagebox.showerror("Gagal", "Stok tidak mencukupi!")
+            else:
+                messagebox.showerror("Gagal", "Kode barang tidak ditemukan!")
+        except:
+            messagebox.showerror("Error", "Input tidak valid!")
+
+    ttk.Button(input_f, text="Tambah ke Keranjang", command=add_to_cart).grid(row=0, column=4, padx=10)
+    ttk.Button(root, text="Kembali ke Menu Utama", command=show_menu).pack(pady=10)
+
+# ==========================
+# FITUR: KELOLA KERANJANG (EDIT)
+# ==========================
+def show_keranjang():
+    clear_screen()
+    ttk.Label(root, text="Kelola Keranjang Belanja", style="Header.TLabel").pack(pady=10)
+    
+    cols = ("Kode", "Nama", "Size", "Harga Satuan", "Qty Beli", "Subtotal")
+    tree = ttk.Treeview(root, columns=cols, show="headings", height=10)
+    for c in cols:
+        tree.heading(c, text=c)
+        tree.column(c, anchor="center")
+    
+    grand_total = 0
+    for k in keranjang:
+        tree.insert("", "end", values=(k["Kode"], k["Nama"], k["Size"], f"Rp {k['Harga']:,}", k["Qty"], f"Rp {k['Total']:,}"))
+        grand_total += k["Total"]
+    tree.pack(fill="x", padx=20, pady=10)
+
+    lbl_total = tk.Label(root, text=f"Total Sementara: Rp {grand_total:,}", font=("Arial", 14, "bold"), bg="#F0F8FF", fg="green")
+    lbl_total.pack()
+
+    # Form Edit Qty
+    edit_f = tk.LabelFrame(root, text=" Edit / Hapus Barang yang Dibeli ", bg="#F0F8FF", padx=10, pady=10)
+    edit_f.pack(pady=10)
+
+    ttk.Label(edit_f, text="Kode Barang:").grid(row=0, column=0, padx=5)
+    kd_edit = ttk.Entry(edit_f)
+    kd_edit.grid(row=0, column=1, padx=5)
+
+    ttk.Label(edit_f, text="Qty Baru:").grid(row=0, column=2, padx=5)
+    qty_edit = ttk.Entry(edit_f)
+    qty_edit.grid(row=0, column=3, padx=5)
+
+    def update_item():
+        kode = kd_edit.get().upper()
+        try:
+            new_qty = int(qty_edit.get())
+            for k in keranjang:
+                if k["Kode"] == kode:
+                    # Cari di master untuk update stok gudang
+                    for kat in barang_master.values():
+                        for b in kat:
+                            if b["Kode"] == kode:
+                                selisih = new_qty - k["Qty"]
+                                if b["Stok"] >= selisih:
+                                    b["Stok"] -= selisih
+                                    k["Qty"] = new_qty
+                                    k["Total"] = new_qty * k["Harga"]
+                                    messagebox.showinfo("Sukses", "Jumlah berhasil diupdate!")
+                                    show_keranjang()
+                                    return
+                                else:
+                                    messagebox.showerror("Gagal", "Stok gudang tidak cukup!")
+                                    return
+            messagebox.showerror("Gagal", "Barang tidak ada di keranjang!")
+        except:
+            messagebox.showerror("Error", "Input Qty harus angka!")
+
+    def delete_item():
+        kode = kd_edit.get().upper()
+        for k in keranjang:
+            if k["Kode"] == kode:
+                # Balikkan stok ke gudang
+                for kat in barang_master.values():
+                    for b in kat:
+                        if b["Kode"] == kode:
+                            b["Stok"] += k["Qty"]
+                            break
+                keranjang.remove(k)
+                messagebox.showinfo("Sukses", "Barang dihapus dari keranjang.")
+                show_keranjang()
+                return
+        messagebox.showerror("Gagal", "Barang tidak ditemukan!")
+
+    btn_edit = ttk.Button(edit_f, text="Update Jumlah", command=update_item)
+    btn_edit.grid(row=1, column=0, columnspan=2, pady=10)
+    
+    btn_hapus = ttk.Button(edit_f, text="Hapus Barang", command=delete_item)
+    btn_hapus.grid(row=1, column=2, columnspan=2, pady=10)
+
+    ttk.Button(root, text="Kembali ke Menu", command=show_menu).pack(pady=10)
+
+# ==========================
+# FITUR: STRUK FINAL
+# ==========================
+def show_final_struk():
+    if not keranjang:
+        messagebox.showwarning("Kosong", "Keranjang Anda masih kosong!")
+        return
+        
+    clear_screen()
+    ttk.Label(root, text="STRUK PEMBELIAN SIMA", style="Header.TLabel").pack(pady=20)
+    
+    struk_f = tk.Frame(root, bg="white", relief="ridge", bd=2, padx=30, pady=20)
+    struk_f.pack()
+
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    tk.Label(struk_f, text=f"Tanggal: {now}", bg="white").pack(anchor="w")
+    tk.Label(struk_f, text=f"Kasir/User: {current_user}", bg="white").pack(anchor="w")
+    tk.Label(struk_f, text="-"*50, bg="white").pack()
+
+    grand_total = 0
+    for k in keranjang:
+        line = f"{k['Nama']} ({k['Size']}) x {k['Qty']} \t: Rp {k['Total']:,}"
+        tk.Label(struk_f, text=line, bg="white", font=("Courier", 10)).pack(anchor="w")
+        grand_total += k["Total"]
+
+    tk.Label(struk_f, text="-"*50, bg="white").pack()
+    tk.Label(struk_f, text=f"TOTAL BAYAR: Rp {grand_total:,}", bg="white", font=("Arial", 12, "bold")).pack(anchor="e")
+    tk.Label(struk_f, text="-"*50, bg="white").pack()
+    tk.Label(struk_f, text="Terima Kasih Telah Berbelanja!", bg="white", font=("Arial", 10, "italic")).pack(pady=10)
+
+    def selesai():
+        global keranjang
+        keranjang = [] # Reset keranjang setelah bayar
+        messagebox.showinfo("SIMA", "Transaksi Berhasil Disimpan!")
+        show_menu()
+
+    ttk.Button(root, text="Cetak & Selesai", command=selesai).pack(pady=20)
+
+# Jalankan Aplikasi
+show_home()
+root.mainloop()
